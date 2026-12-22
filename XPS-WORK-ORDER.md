@@ -1,0 +1,2 @@
+# XPS Operator · NCP Job 001
+One approved design, one versioned company skin, one reviewed app revision. This candidate refactors the earlier three-screen app into a gallery, project detail, finish comparison, contractor presentation and sample estimate experience. Old homepage, portfolio and inquiry paths remain aliases. Production must not claim quotes send or voice is live while providers are not bound. Pass the XPS release checker before sending a production delivery email. No credentials, private reference sheets, or customer data are in this repository.

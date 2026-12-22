@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict'; import {check} from './release-check.mjs';
+const mock={approvedOrigin:'https://ncp.example',publishedUrl:'https://ncp.example/',planApproved:true,correctApp:true,reviewedBuild:'test-a',publishedBuild:'test-a',outside:{url:'https://ncp.example/',status:200,brand:'National Concrete Polishing',quoteFlowVerified:true,quoteWasSafeTest:true,testedAt:new Date(Date.now()-5000).toISOString()},voice:{model:'openai/gpt-live-1.1',voice:'gleam',twoWay:true,closed:true},email:{to:'test@example.com',url:'https://ncp.example/',draftApproved:true}};
+assert.equal(check(mock).readyForApprovedEmail,true);
+for(const change of [r=>r.publishedBuild='wrong',r=>r.outside.status=404,r=>r.outside.brand='Wrong app',r=>r.outside.quoteFlowVerified=false,r=>r.voice.voice='marin',r=>r.email.url='https://wrong.example/',r=>r.email.draftApproved=false,r=>r.outside.testedAt='2001-01-01T00:00:00Z']){const r=structuredClone(mock);change(r);assert.throws(()=>check(r));}
+console.log('PASS: one sample accepted; mismatch, 404, wrong brand, untested quote, wrong voice, wrong email link, missing email approval, and stale verification all refused.');
