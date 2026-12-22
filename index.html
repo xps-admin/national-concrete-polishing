@@ -16,6 +16,22 @@ html[data-theme="light"] .hero::before{background:linear-gradient(90deg,#fffaf0 
 html[data-theme="light"] .hero p{color:#363029}
 .top-actions{display:flex;gap:6px;align-items:center}.theme-toggle{white-space:nowrap}
 @media(max-width:720px){html[data-theme="light"] .hero::before{background:linear-gradient(180deg,#fffaf066 0%,#fffaf000 32%,#fffaf044 49%,#fffaf0f0 74%,#fffaf0 100%)}}
+
+/* Keep the phone shell inside its viewport without disabling zoom or vertical scroll. */
+html,body{max-width:100%;overscroll-behavior:none}
+html{overflow-x:hidden}
+body{overflow-x:clip;touch-action:pan-y pinch-zoom}
+main,.frame,.top-inner,.hero-copy,.pad,.section,.card,.card-body,.nav,.nav button,.fields>*{min-width:0}
+img,svg,input,select,table{max-width:100%}
+.hero-copy,.card-body,.section,.banner,.fields{overflow-wrap:anywhere}
+@media(max-width:720px){
+  .dash{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .fields,.menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .top-inner{flex-wrap:wrap}
+  .top-actions{min-width:0}
+  dialog{max-width:calc(100% - 30px);overscroll-behavior:contain}
+}
+@media(max-width:370px){.fields{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <div class="notice">APP DEMONSTRATION • ESTIMATES AND CALLS ARE NOT LIVE</div>
 <header class="top"><div class="frame top-inner"><button class="outline" data-action="menu">☰ Menu</button><button class="brand" data-page="home"><span class="pin" id="company-initials"></span><span class="app-title" id="company-name"></span></button><div class="top-actions"><button class="outline theme-toggle" id="theme-toggle" data-action="theme" aria-label="Dark mode" aria-pressed="false">Dark mode</button><button class="outline" data-action="call">Call</button></div></div></header>
