@@ -150,7 +150,10 @@ function drawQuote(){
  const opts=(values,sel)=>'<option value="">Choose an option</option>'+values.map(z=>'<option '+(z===sel?'selected':'')+'>'+safe(z)+'</option>').join('');
  let html=section('Project inquiry','Request an estimate','Try how a customer would describe a floor. Use sample details only; this preview does not send anything.')+'<ol class="steps"><li '+(s.step===1?'aria-current="step"':'')+'>1. Your floor</li><li '+(s.step===2?'aria-current="step"':'')+'>2. Contact & review</li></ol>';
  if(s.step===1)html+='<form id="quote1" class="fields"><label>Project ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" value="'+safe(q.zip)+'" placeholder="33311" required></label><label>Floor system<select name="system" required>'+opts(systems.map(x=>x[0]),q.system??(s.finish===null?'':finishes[s.finish][2]))+'</select></label><label>Approximate size (sq ft)<input type="number" name="size" min="1" max="1000000" value="'+safe(q.size)+'" placeholder="1500" required></label><label>Timing<select name="timing" required>'+opts(['As soon as possible','Within a month','Still planning'],q.timing)+'</select></label><div class="all"><button class="btn" type="submit">Continue →</button></div></form>';
- else html+='<div class="banner">'+safe(q.system)+' • '+safe(q.size)+' sq ft • ZIP '+safe(q.zip)+'</div><form id="quote2" class="fields"><label>Sample name<input name="name" value="'+safe(q.name)+'" placeholder="Sample Customer" required></label><label>Sample email<input name="email" type="email" value="'+safe(q.email)+'" placeholder="sample@example.com" required></label><label class="all">Preferred contact method<select name="contact">'+opts(['Email','Phone','Text'],q.contact??'Email')+'</select></label><div class="all toolbar">'+act('quoteBack','Back')+'<button class="btn" type="submit">Finish sample request →</button></div></form>';
+ else {
+ const method=q.contact??'Email', usePhone=method==='Phone'||method==='Text';
+ html+='<div class="banner">'+safe(q.system)+' • '+safe(q.size)+' sq ft • ZIP '+safe(q.zip)+'</div><form id="quote2" class="fields"><label>Sample name<input name="name" value="'+safe(q.name)+'" placeholder="Sample Customer" required></label><label>Preferred contact method<select name="contact">'+opts(['Email','Phone','Text'],method)+'</select></label><label id="estimate-email-wrap" class="all" '+(usePhone?'hidden':'')+'>Sample email<input name="email" type="email" value="'+safe(q.email)+'" placeholder="sample@example.com" '+(usePhone?'disabled':'required')+'></label><label id="estimate-phone-wrap" class="all" '+(usePhone?'':'hidden')+'>Sample phone number<input name="phone" type="tel" inputmode="tel" value="'+safe(q.phone)+'" placeholder="(202) 555-0147" maxlength="24" '+(usePhone?'required':'disabled')+'></label><p class="operator-message all" id="estimate-contact-error" role="status"></p><div class="all toolbar">'+act('quoteBack','Back')+'<button class="btn" type="submit">Finish sample request →</button></div></form>';
+ }
  const operator='<form id="draftOperator" class="operator-form"><label for="draft-command">Fill a draft field<input id="draft-command" name="command" type="text" maxlength="240" placeholder="Set ZIP to 33433" autocomplete="off" aria-describedby="operator-help"></label><button type="submit" class="outline">Fill field</button></form><p class="operator-message" id="operator-help">Type a command, or use your keyboard’s dictation if available. This only fills the sample draft.</p><p class="operator-message" id="operator-readback" role="status"></p>';
  return operator+html;
 }
@@ -177,7 +180,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  case 'resetPres':state.pres=0;render();break;
  }
 });
-document.addEventListener('submit',e=>{if(e.target.id==='draftOperator'){e.preventDefault();const raw=new FormData(e.target).get('command');$('#operator-readback').textContent=draftOperatorCommand(raw);return;}if(!['quote1','quote2'].includes(e.target.id))return;e.preventDefault();Object.assign(state.quote,Object.fromEntries(new FormData(e.target)));if(e.target.id==='quote1')state.step=2;else state.submitted=true;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});});
+function validSamplePhone(raw){
+ const s=String(raw??'').trim();
+ return /^[+\d(][\d() +.\-]{8,23}$/.test(s)&&/^1?[2-9]\d{9}$/.test(s.replace(/\D/g,''));
+}
+document.addEventListener('change',e=>{
+ if(e.target?.name!=='contact'||e.target?.form?.id!=='quote2')return;
+ const phone=(e.target.value==='Phone'||e.target.value==='Text'),fields=e.target.form.elements;
+ state.quote.contact=e.target.value;
+ for(const [field,wrapper,enabled] of [['email','#estimate-email-wrap',!phone],['phone','#estimate-phone-wrap',phone]]){
+  const input=fields.namedItem(field);$(wrapper).hidden=!enabled;input.disabled=!enabled;input.required=enabled;
+ }
+ $('#estimate-contact-error').textContent='';
+});
+document.addEventListener('submit',e=>{if(e.target.id==='draftOperator'){e.preventDefault();const raw=new FormData(e.target).get('command');$('#operator-readback').textContent=draftOperatorCommand(raw);return;}if(!['quote1','quote2'].includes(e.target.id))return;e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));if(e.target.id==='quote2'&&['Phone','Text'].includes(fields.contact)&&!validSamplePhone(fields.phone)){$('#estimate-contact-error').textContent='Enter a valid US sample phone number, such as (202) 555-0147.';e.target.elements?.namedItem('phone')?.focus();return;}Object.assign(state.quote,fields);if(e.target.id==='quote1')state.step=2;else state.submitted=true;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});});
 const themeStorageKey='ncp-color-mode';
 function setTheme(mode,save=false){
   const next=mode==='dark'?'dark':'light';
