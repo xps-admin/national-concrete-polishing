@@ -47,8 +47,9 @@ img,svg,input,select,table{max-width:100%}
 .operator-form label{flex:1 1 228px;display:grid;gap:6px;font-weight:750;font-size:.85rem}
 .operator-form input{width:100%}.operator-form .outline{flex:0 0 auto}
 .operator-message{font-size:.86rem;color:var(--muted);min-height:1.4em;margin:4px 0}
+.contact-link{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:inherit}.btn.contact-link{color:#151006}.contact-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.desk-card .contact-link{white-space:normal}.desk-secondary.contact-link{display:flex}
 </style></head><body>
-<div class="notice">APP DEMONSTRATION • ESTIMATES AND CALLS ARE NOT LIVE</div>
+<div class="notice">APP PREVIEW • SAMPLE DRAFTS ONLY • REAL QUOTES THROUGH NATIONAL</div>
 <header class="top"><div class="frame top-inner"><button class="outline" data-action="menu">☰ Menu</button><button class="brand" data-page="home"><span class="pin" id="company-initials"></span><span class="app-title" id="company-name"></span></button><div class="top-actions"><button class="outline theme-toggle" id="theme-toggle" data-action="theme" aria-label="Dark mode" aria-pressed="false">Dark mode</button></div></div></header>
 <main id="main" class="stage" tabindex="-1"></main>
 <footer class="foot"><nav class="nav" id="nav" aria-label="Main navigation"></nav></footer>
@@ -59,7 +60,7 @@ const SKIN={"industry": "concrete-flooring", "business_name": "National Concrete
 const paths={home:'M3 11l9-8 9 8v9h-6v-6H9v6H3z',gallery:'M3 4h18v16H3z M3 16l5-5 3 3 3-4 7 7 M16 7h.1',systems:'M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5',finish:'M4 4h6v16H4z M10 10l6-6 4 4-8 8 M13 16l7-3 2 6-12 1 M7 16h.1',benefits:'M12 3l8 4v5c0 5-4 8-8 10-4-2-8-5-8-10V7z M8 12l3 3 5-6',info:'M3 9l9-6 9 6H3z M5 10v9 M10 10v9 M14 10v9 M19 10v9 M3 21h18',review:'M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',quote:'M4 4h16v12H9l-5 4z M7 8h10 M7 12h7',present:'M3 4h18v13H3z M12 17v4 M8 21h8 M8 12l3-3 3 2 3-4',website:'M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3a14 14 0 010 18 M12 3a14 14 0 000 18'};
 const labels={detail:'Project detail',home:'Home',showcase:'Browse National',gallery:'Gallery',systems:'Floor Systems',finish:'Colors & Finishes',benefits:'Benefits',info:'Company Info',review:'Reviews',quote:'Get a Quote',present:'Presentation',website:'Website'};
 const {projects,systems,finishes}=SKIN.catalog;
-const state={page:'home',project:0,filter:'All',finish:null,compare:[],step:1,submitted:false,pres:0,quote:{},fav:[]};
+const state={page:'home',project:0,filter:'All',finish:null,compare:[],step:1,submitted:false,pres:0,quote:{},fav:[],draftId:null,draftSaved:false};
 const $=s=>document.querySelector(s);
 const scope=(id)=>SKIN.sections.find(x=>x.id===id)||{};
 const header=scope('hero'),present=scope('present');
@@ -93,7 +94,7 @@ function render(){
  break;}
 
  case 'home':
- content='<section class="call-desk"><div class="desk-card"><div class="eden-portrait" aria-hidden="true">E<img src="https://cdn.replica.tavus.io/79922/41d02915-e9b4-44b3-ba22-152314901c2f.jpg" alt="" referrerpolicy="no-referrer"></div><span class="eyebrow">'+safe(SKIN.business_name)+'</span><h1>Eden Skye</h1><p class="lead">Your National Concrete Polishing assistant.</p><button class="btn voice-main" data-action="call" aria-describedby="voice-status">Talk to Eden</button><p class="voice-status" id="voice-status">Live voice is not connected yet.</p><button class="outline desk-secondary" data-page="showcase">Browse National</button></div></section>';break;
+ content='<section class="call-desk"><div class="desk-card"><div class="eyebrow">'+safe(SKIN.business_name)+'</div><h1>Let’s talk floors.</h1><p class="lead">Explore floor systems or talk with our National Concrete Polishing team about your project.</p><a class="btn voice-main contact-link" href="tel:+18448765474">Call National</a><p class="voice-status">Speak with the National team at (844) 876-5474. Automated Eden voice is not connected in this preview.</p><button class="outline desk-secondary" data-page="quote">Prepare a sample project draft</button><a class="outline desk-secondary contact-link" href="https://nationalconcretepolishing.net/" target="_blank" rel="noopener noreferrer">Request a real quote on the official site</a><button class="outline desk-secondary" data-page="showcase">Browse National</button></div></section>';break;
  case 'showcase':
  content='<section class="hero" style="background-image:url(\''+IMG.p[{'asset:showroom':0,'asset:dining':1,'asset:kitchen':2,'asset:warehouse':3}[header.image_url]??0]+'\')">'+(SKIN.logo_url==='asset:ref-crest'?'<img class="coat" alt="'+safe(SKIN.business_name)+' reference crest" src="'+IMG.crest+'">':'')+'<div class="hero-copy"><span class="eyebrow">'+safe(SKIN.business_name)+'</span><h1>'+safe(header.heading)+'<span>'+safe(header.headline_finish)+'</span></h1><p>'+safe(header.body)+'</p><button class="btn" data-page="quote">'+safe(header.cta_label)+'&nbsp; →</button></div><span class="badge-shot">ILLUSTRATIVE IMAGE</span></section><section class="pad"><div class="dash">'+['gallery','systems','finish','benefits','info','review','quote','website'].map(k=>tile(k)).join('')+'</div>'+(present.enabled===false?'':'<div class="section"><div><div class="eyebrow">For contractors</div><h2>'+safe(present.heading)+'</h2><p>'+safe(present.body)+'</p></div><button class="outline" data-page="present">'+safe(present.cta_label)+' →</button></div>')+'</section>';
  break;
@@ -115,14 +116,38 @@ function render(){
  case 'benefits':
  content=section('Plan the finish','Benefits & comparison','Illustrative considerations. Verify specifications against the selected product and actual conditions.')+'<div class="card"><div class="card-body"><table class="table"><thead><tr><th>System</th><th>Why consider it</th><th>What to verify</th></tr></thead><tbody><tr><td>Polished concrete</td><td>Exposes and refines the existing slab.</td><td>Slab condition and aggregate.</td></tr><tr><td>Metallic epoxy</td><td>Decorative movement and a resin surface.</td><td>Sample color under the actual lighting.</td></tr><tr><td>Quartz</td><td>Texture and a multi-colored finish.</td><td>Performance needs and traction.</td></tr></tbody></table></div></div>';break;
  case 'info':
- content=section(SKIN.business_name,'Company profile','Explore floor systems, discuss finishes and plan a project.')+'<div class="card">'+ph(0,'Illustrative polished concrete showroom')+'<div class="card-body"><h2>Polished concrete and resin flooring</h2><p>This demonstration demonstrates the company experience. Service-area details and public claims should be verified before a release.</p><button class="outline" data-page="systems">See floor systems</button></div></div>';break;
+ content=section(SKIN.business_name,'Company profile','Explore floor systems, discuss finishes and plan a project.')+'<div class="card">'+ph(0,'Illustrative polished concrete showroom')+'<div class="card-body"><h2>Polished concrete and resin flooring</h2><p>National Concrete Polishing installs polished concrete and epoxy/resin flooring for commercial and residential projects nationwide, with its primary in-house crews based in South Florida. Projects outside that area depend on scope and mobilization.</p><p><strong>Phone:</strong> <a href="tel:+18448765474">(844) 876-5474</a><br><strong>Email:</strong> <a href="mailto:Leads@nationalconcretepolishing.net">Leads@nationalconcretepolishing.net</a><br><strong>Office:</strong> 2200 NW 32nd St #600, Pompano Beach, FL 33069</p><div class="toolbar"><a class="btn contact-link" href="https://nationalconcretepolishing.net/contact/" target="_blank" rel="noopener noreferrer">Official contact page</a><button class="outline" data-page="systems">See floor systems</button></div></div></div>';break;
  case 'review':
  content=section('Client feedback','Reviews & testimonials','This is the planned location for verified reviews, with source and permission before display.')+'<div class="banner">No testimonials or ratings are simulated.</div><button class="outline" data-page="gallery">Browse sample projects</button>';break;
  case 'website':
- content=section('Company website',SKIN.business_name,'The company website is separate from this private app preview.')+'<a class="site-link" href="'+safe(/^https:\/\//i.test(SKIN.website_url??'')?SKIN.website_url:'#')+'" rel="noreferrer noopener" target="_blank">Open the company website ↗</a>';break;
+ content=section('Company website',SKIN.business_name,'The official company website handles real quote requests. This app remains a guided floor and sample-draft preview.')+'<a class="site-link" href="'+safe(/^https:\/\//i.test(SKIN.website_url??'')?SKIN.website_url:'#')+'" rel="noreferrer noopener" target="_blank">Open the company website ↗</a>';break;
  }
  m.innerHTML=(s.page==='home'||s.page==='showcase')?content:'<section class="pad">'+content+'</section>';
 }
+const SAMPLE_DRAFT_KEY='ncp-sample-floor-draft-v1';
+const timings=['As soon as possible','Within a month','Still planning'];
+function floorOnly(raw){
+ const zip=String(raw?.zip??''),system=String(raw?.system??''),size=String(raw?.size??''),timing=String(raw?.timing??'');
+ if(!/^\d{5}$/.test(zip)||!systems.some(x=>x[0]===system)||!/^\d+$/.test(size)||+size<1||+size>1000000||!timings.includes(timing))return null;
+ return {zip,system,size:String(+size),timing};
+}
+function getSampleDraft(){
+ try{const d=JSON.parse(localStorage.getItem(SAMPLE_DRAFT_KEY)||'null');const floor=floorOnly(d?.floor);
+  return floor&&/^NCP-SAMPLE-[A-Za-z0-9-]{10,}$/.test(String(d?.id??''))?{id:d.id,floor}:null;
+ }catch{return null;}
+}
+function restoreSampleDraft(){
+ const d=getSampleDraft();if(!d)return;state.quote={...d.floor};state.draftId=d.id;state.draftSaved=true;state.submitted=true;state.step=2;
+}
+function saveSampleDraft(){
+ const floor=floorOnly(state.quote);state.submitted=true;state.draftSaved=false;state.draftId=null;
+ if(!floor)return;
+ // Store only sample floor details: never persist contact values or send anything.
+ state.quote={...floor};const old=getSampleDraft();
+ const id=old&&JSON.stringify(old.floor)===JSON.stringify(floor)?old.id:'NCP-SAMPLE-'+(globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ try{localStorage.setItem(SAMPLE_DRAFT_KEY,JSON.stringify({id,floor}));const check=getSampleDraft();if(check?.id===id&&JSON.stringify(check.floor)===JSON.stringify(floor)){state.draftSaved=true;state.draftId=id;}}catch{}
+}
+function clearSampleDraft(){try{localStorage.removeItem(SAMPLE_DRAFT_KEY)}catch{}state.quote={};state.step=1;state.submitted=false;state.draftId=null;state.draftSaved=false;}
 // Draft commands are deliberately separate from the estimate submit flow.
 function parseDraftCommand(raw){
  const t=String(raw??'').trim().slice(0,240);
@@ -146,13 +171,13 @@ function draftOperatorCommand(raw){
 }
 function drawQuote(){
  const s=state,q=s.quote;
- if(s.submitted)return section('Sample complete','Estimate preview ready','Demo receipt only. Nothing was sent, uploaded, or saved to a live service.')+'<div class="banner" role="status">Demo receipt • '+safe(q.zip)+' • '+safe(q.system)+' • '+safe(q.size)+' sq ft • '+safe(q.timing)+'</div><p class="muted">Your entries exist only on this page and clear when you reload.</p>'+act('resetQuote','Try another example','btn');
+ if(s.submitted)return section('Sample draft','Project summary ready',s.draftSaved?'Saved on this device only. Nothing was sent to National.':'Preview only. Local storage was unavailable; nothing was sent.')+'<div class="banner" role="status">'+safe(s.draftId?'Sample draft '+s.draftId:'Unsaved sample')+' • '+safe(q.zip)+' • '+safe(q.system)+' • '+safe(q.size)+' sq ft • '+safe(q.timing)+'</div><p class="muted">Only floor details are saved, not your contact fields. For a real quote, open the official website and submit its form. Quotes require project and floor assessment.</p><div class="toolbar"><a class="btn contact-link" href="https://nationalconcretepolishing.net/" target="_blank" rel="noopener noreferrer">Request a real quote</a><a class="outline contact-link" href="tel:+18448765474">Call National</a>'+act('resetQuote','Clear sample draft','outline')+'</div>';
  const opts=(values,sel)=>'<option value="">Choose an option</option>'+values.map(z=>'<option '+(z===sel?'selected':'')+'>'+safe(z)+'</option>').join('');
- let html=section('Project inquiry','Request an estimate','Try how a customer would describe a floor. Use sample details only; this preview does not send anything.')+'<ol class="steps"><li '+(s.step===1?'aria-current="step"':'')+'>1. Your floor</li><li '+(s.step===2?'aria-current="step"':'')+'>2. Contact & review</li></ol>';
+ let html=section('Project inquiry','Request an estimate','Prepare sample floor details only. Nothing is submitted here. Use National’s official website or phone for a real quote.')+'<ol class="steps"><li '+(s.step===1?'aria-current="step"':'')+'>1. Your floor</li><li '+(s.step===2?'aria-current="step"':'')+'>2. Contact & review</li></ol>';
  if(s.step===1)html+='<form id="quote1" class="fields"><label>Project ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" value="'+safe(q.zip)+'" placeholder="33311" required></label><label>Floor system<select name="system" required>'+opts(systems.map(x=>x[0]),q.system??(s.finish===null?'':finishes[s.finish][2]))+'</select></label><label>Approximate size (sq ft)<input type="number" name="size" min="1" max="1000000" value="'+safe(q.size)+'" placeholder="1500" required></label><label>Timing<select name="timing" required>'+opts(['As soon as possible','Within a month','Still planning'],q.timing)+'</select></label><div class="all"><button class="btn" type="submit">Continue →</button></div></form>';
  else {
  const method=q.contact??'Email', usePhone=method==='Phone'||method==='Text';
- html+='<div class="banner">'+safe(q.system)+' • '+safe(q.size)+' sq ft • ZIP '+safe(q.zip)+'</div><form id="quote2" class="fields"><label>Sample name<input name="name" value="'+safe(q.name)+'" placeholder="Sample Customer" required></label><label>Preferred contact method<select name="contact">'+opts(['Email','Phone','Text'],method)+'</select></label><label id="estimate-email-wrap" class="all" '+(usePhone?'hidden':'')+'>Sample email<input name="email" type="email" value="'+safe(q.email)+'" placeholder="sample@example.com" '+(usePhone?'disabled':'required')+'></label><label id="estimate-phone-wrap" class="all" '+(usePhone?'':'hidden')+'>Sample phone number<input name="phone" type="tel" inputmode="tel" value="'+safe(q.phone)+'" placeholder="(202) 555-0147" maxlength="24" '+(usePhone?'required':'disabled')+'></label><p class="operator-message all" id="estimate-contact-error" role="status"></p><div class="all toolbar">'+act('quoteBack','Back')+'<button class="btn" type="submit">Finish sample request →</button></div></form>';
+ html+='<div class="banner">'+safe(q.system)+' • '+safe(q.size)+' sq ft • ZIP '+safe(q.zip)+'</div><form id="quote2" class="fields"><label>Sample name<input name="name" value="'+safe(q.name)+'" placeholder="Sample Customer" required></label><label>Preferred contact method<select name="contact">'+opts(['Email','Phone','Text'],method)+'</select></label><label id="estimate-email-wrap" class="all" '+(usePhone?'hidden':'')+'>Sample email<input name="email" type="email" value="'+safe(q.email)+'" placeholder="sample@example.com" '+(usePhone?'disabled':'required')+'></label><label id="estimate-phone-wrap" class="all" '+(usePhone?'':'hidden')+'>Sample phone number<input name="phone" type="tel" inputmode="tel" value="'+safe(q.phone)+'" placeholder="(202) 555-0147" maxlength="24" '+(usePhone?'required':'disabled')+'></label><p class="operator-message all" id="estimate-contact-error" role="status"></p><div class="all toolbar">'+act('quoteBack','Back')+'<button class="btn" type="submit">Save sample draft →</button></div></form>';
  }
  const operator='<form id="draftOperator" class="operator-form"><label for="draft-command">Fill a draft field<input id="draft-command" name="command" type="text" maxlength="240" placeholder="Set ZIP to 33433" autocomplete="off" aria-describedby="operator-help"></label><button type="submit" class="outline">Fill field</button></form><p class="operator-message" id="operator-help">Type a command, or use your keyboard’s dictation if available. This only fills the sample draft.</p><p class="operator-message" id="operator-readback" role="status"></p>';
  return operator+html;
@@ -163,7 +188,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  switch(a){
  case 'menu':dd('<h2>Explore the app</h2><div class="menu">'+Object.keys(labels).filter(k=>k!=='detail').map(k=>tile(k)).join('')+'</div>');break;
  case 'theme':setTheme(document.documentElement?.getAttribute?.('data-theme')==='dark'?'light':'dark',true);break;
- case 'call':dd('<h2>Talk to Eden</h2><p>Live voice is not connected yet. No call was placed.</p><button class="btn" data-page="showcase">Browse National</button>');break;
+ case 'call':dd('<h2>Talk with National</h2><p>No automated call has been placed. Choose a direct contact option below.</p><a class="btn contact-link" href="tel:+18448765474">Call (844) 876-5474</a> <a class="outline contact-link" href="https://nationalconcretepolishing.net/contact/" target="_blank" rel="noopener noreferrer">Official contact page</a>');break;
  case 'close':$('#dialog').close();break;
  case 'filter':state.filter=arg;render();document.querySelector('[data-action="filter"][aria-pressed=true]')?.focus();break;
  case 'detail':state.project=j;go('detail');break;
@@ -174,7 +199,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  case 'compare':if(!state.compare.includes(j)&&state.compare.length===2){$('#feedback').innerHTML='<p class="banner">Remove a finish before adding another.</p>';break;}state.compare=state.compare.includes(j)?state.compare.filter(x=>x!==j):[...state.compare,j];render();break;
  case 'showCompare':dd('<h2>Finish comparison</h2>'+(state.compare.length?'<div class="menu">'+state.compare.map(k=>'<div class="card"><div class="swatch" style="background:'+finishes[k][1]+'"></div><div class="card-body"><h3>'+finishes[k][0]+'</h3><p>'+finishes[k][2]+'</p></div></div>').join('')+'</div>':'<p>Add finishes using Compare.</p>'));break;
  case 'quoteBack':state.step=1;render();break;
- case 'resetQuote':state.quote={};state.step=1;state.submitted=false;render();break;
+ case 'resetQuote':clearSampleDraft();render();break;
  case 'prevPres':state.pres--;render();break;
  case 'nextPres':state.pres++;render();break;
  case 'resetPres':state.pres=0;render();break;
@@ -193,7 +218,7 @@ document.addEventListener('change',e=>{
  }
  $('#estimate-contact-error').textContent='';
 });
-document.addEventListener('submit',e=>{if(e.target.id==='draftOperator'){e.preventDefault();const raw=new FormData(e.target).get('command');$('#operator-readback').textContent=draftOperatorCommand(raw);return;}if(!['quote1','quote2'].includes(e.target.id))return;e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));if(e.target.id==='quote2'&&['Phone','Text'].includes(fields.contact)&&!validSamplePhone(fields.phone)){$('#estimate-contact-error').textContent='Enter a valid US sample phone number, such as (202) 555-0147.';e.target.elements?.namedItem('phone')?.focus();return;}Object.assign(state.quote,fields);if(e.target.id==='quote1')state.step=2;else state.submitted=true;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});});
+document.addEventListener('submit',e=>{if(e.target.id==='draftOperator'){e.preventDefault();const raw=new FormData(e.target).get('command');$('#operator-readback').textContent=draftOperatorCommand(raw);return;}if(!['quote1','quote2'].includes(e.target.id))return;e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));if(e.target.id==='quote2'&&['Phone','Text'].includes(fields.contact)&&!validSamplePhone(fields.phone)){$('#estimate-contact-error').textContent='Enter a valid US sample phone number, such as (202) 555-0147.';e.target.elements?.namedItem('phone')?.focus();return;}Object.assign(state.quote,fields);if(e.target.id==='quote1')state.step=2;else saveSampleDraft();render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});});
 const themeStorageKey='ncp-color-mode';
 function setTheme(mode,save=false){
   const next=mode==='dark'?'dark':'light';
@@ -208,6 +233,7 @@ try{preferredTheme=localStorage.getItem(themeStorageKey)||'light'}catch{}
 setTheme(preferredTheme);
 const aliases={'/browse':'showcase','/gallery':'gallery','/portfolio':'gallery','/systems':'systems','/finishes':'finish','/request-quote':'quote','/quote':'quote','/presentation':'present','/benefits':'benefits','/reviews':'review','/company':'info'};
 const initial=typeof location!=='undefined'?aliases[location.pathname.replace(/\/$/,'')]:null;
-if(initial==='quote'&&typeof location.search==='string'){const zip=new URLSearchParams(location.search).get('zip');if(/^\d{5}$/.test(zip??''))state.quote.zip=zip;}
+restoreSampleDraft();
+if(initial==='quote'&&typeof location.search==='string'){const zip=new URLSearchParams(location.search).get('zip');if(/^\d{5}$/.test(zip??'')&&!state.submitted)state.quote.zip=zip;}
 if(initial)go(initial);else render();
 </script></body></html>
