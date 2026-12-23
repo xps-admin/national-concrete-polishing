@@ -43,9 +43,6 @@ img,svg,input,select,table{max-width:100%}
 .desk-secondary{margin:12px auto 0;display:block;min-height:44px;width:min(100%,360px)}
 .voice-status{font-size:.86rem;line-height:1.45;color:var(--muted);margin:12px auto 0;max-width:41ch}
 
-.operator-form{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:14px 0 19px;max-width:670px}
-.operator-form label{flex:1 1 228px;display:grid;gap:6px;font-weight:750;font-size:.85rem}
-.operator-form input{width:100%}.operator-form .outline{flex:0 0 auto}
 .operator-message{font-size:.86rem;color:var(--muted);min-height:1.4em;margin:4px 0}
 .contact-link{display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:inherit}.btn.contact-link{color:#151006}.contact-link:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.desk-card .contact-link{white-space:normal}.desk-secondary.contact-link{display:flex}
 </style></head><body>
@@ -159,27 +156,6 @@ function clearSampleDraft(){
  catch{state.draftError='Could not verify clearing the saved sample. Your draft remains on this screen; reload to reconcile.';return;}
  state.quote={};state.step=1;state.submitted=false;state.draftId=null;state.draftSaved=false;state.draftError='';
 }
-// Draft commands are deliberately separate from the estimate submit flow.
-function parseDraftCommand(raw){
- const t=String(raw??'').trim().slice(0,240);
- let m=t.match(/^(?:(?:please\s+)?(?:set|put|enter|fill(?:\s+in)?)\s+(?:the\s+)?)?(?:project\s+)?zip(?:\s*code)?(?:\s+(?:to|as|is))?\s*[:=]?\s*(.+?)[.!?]?$/i);
- if(m){const words={zero:'0',oh:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9'};const v=m[1].toLowerCase().split(/[\s,–-]+/).map(x=>words[x]??x).join('');return /^\d{5}$/.test(v)?{field:'zip',value:v,label:'Project ZIP'}:null;}
- m=t.match(/^(?:(?:please\s+)?(?:set|put|enter)\s+(?:the\s+)?)?(?:floor\s+size|size|square\s+feet)(?:\s+(?:to|as|is))?\s*[:=]?\s*(\d[\d,]*)(?:\s+(?:sq\.?\s*ft\.?|square\s+feet))?[.!?]?$/i);
- if(m){const v=Number(m[1].replace(/,/g,''));return Number.isInteger(v)&&v>=1&&v<=1000000?{field:'size',value:String(v),label:'Approximate size'}:null;}
- m=t.match(/^(?:set|enter)\s+(?:the\s+)?(?:sample\s+)?name\s+(?:to|as)\s+([\p{L}][\p{L}\p{M} .’'-]{0,79})$/iu);
- if(m)return {field:'name',value:m[1].trim(),label:'Sample name'};
- return null;
-}
-function draftOperatorCommand(raw){
- const change=parseDraftCommand(raw);
- if(!change||state.submitted||state.page!=='quote')return 'Try “Set ZIP to 33433” or “Set size to 1500”. Nothing was sent.';
- const target=$('#quote'+state.step)?.elements?.namedItem(change.field);
- if(!target)return 'That field is not on this step. Open the right step first.';
- target.value=change.value;
- if(target.value!==change.value)return 'That format did not fit the field. Nothing was changed.';
- state.quote[change.field]=change.value;
- return change.label+' set to '+change.value+'. Nothing was sent.';
-}
 function drawQuote(){
  const s=state,q=s.quote;
  if(s.submitted)return section('Sample draft','Project summary ready',s.draftError||(s.draftSaved?'Saved on this device only. Nothing was sent to National.':'Preview only. Nothing was sent.'))+'<div class="banner" role="status">'+safe(s.draftId?'Sample draft '+s.draftId:'Unsaved sample')+' • '+safe(q.zip)+' • '+safe(q.system)+' • '+safe(q.size)+' sq ft • '+safe(q.timing)+'</div><p class="muted">Only floor details are saved, not your contact fields. For a real quote, open the official website and submit its form. Quotes require project and floor assessment.</p><div class="toolbar"><a class="btn contact-link" href="https://nationalconcretepolishing.net/" target="_blank" rel="noopener noreferrer">Request a real quote</a><a class="outline contact-link" href="tel:+18448765474">Call National</a>'+act('resetQuote','Clear sample draft','outline')+'</div>';
@@ -190,8 +166,7 @@ function drawQuote(){
  const method=q.contact??'Email', usePhone=method==='Phone'||method==='Text';
  html+='<div class="banner">'+safe(q.system)+' • '+safe(q.size)+' sq ft • ZIP '+safe(q.zip)+'</div><form id="quote2" class="fields"><label>Sample name<input name="name" value="'+safe(q.name)+'" placeholder="Sample Customer" required></label><label>Preferred contact method<select name="contact">'+opts(['Email','Phone','Text'],method)+'</select></label><label id="estimate-email-wrap" class="all" '+(usePhone?'hidden':'')+'>Sample email<input name="email" type="email" value="'+safe(q.email)+'" placeholder="sample@example.com" '+(usePhone?'disabled':'required')+'></label><label id="estimate-phone-wrap" class="all" '+(usePhone?'':'hidden')+'>Sample phone number<input name="phone" type="tel" inputmode="tel" value="'+safe(q.phone)+'" placeholder="(202) 555-0147" maxlength="24" '+(usePhone?'required':'disabled')+'></label><p class="operator-message all" id="estimate-contact-error" role="status"></p><div class="all toolbar">'+act('quoteBack','Back')+'<button class="btn" type="submit">Save sample draft →</button></div></form>';
  }
- const operator='<form id="draftOperator" class="operator-form"><label for="draft-command">Fill a draft field<input id="draft-command" name="command" type="text" maxlength="240" placeholder="Set ZIP to 33433" autocomplete="off" aria-describedby="operator-help"></label><button type="submit" class="outline">Fill field</button></form><p class="operator-message" id="operator-help">Type a command, or use your keyboard’s dictation if available. This only fills the sample draft.</p><p class="operator-message" id="operator-readback" role="status"></p>';
- return operator+(s.draftError?'<p class="banner" role="status">'+safe(s.draftError)+'</p>'+act('resetQuote','Clear saved sample','outline'):'')+html;
+ return (s.draftError?'<p class="banner" role="status">'+safe(s.draftError)+'</p>'+act('resetQuote','Clear saved sample','outline'):'')+html;
 }
 function go(p){if(!labels[p])return;const dialog=$('#dialog');if(dialog.open)dialog.close();state.page=p;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});}
 function dd(html){$('#dialogbody').innerHTML=html+'<div class="toolbar">'+act('close','Close')+'</div>';$('#dialog').showModal();}
@@ -229,7 +204,7 @@ document.addEventListener('change',e=>{
  }
  $('#estimate-contact-error').textContent='';
 });
-document.addEventListener('submit',e=>{if(e.target.id==='draftOperator'){e.preventDefault();const raw=new FormData(e.target).get('command');$('#operator-readback').textContent=draftOperatorCommand(raw);return;}if(!['quote1','quote2'].includes(e.target.id))return;e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));if(e.target.id==='quote2'&&['Phone','Text'].includes(fields.contact)&&!validSamplePhone(fields.phone)){$('#estimate-contact-error').textContent='Enter a valid US sample phone number, such as (202) 555-0147.';e.target.elements?.namedItem('phone')?.focus();return;}Object.assign(state.quote,fields);if(e.target.id==='quote1')state.step=2;else saveSampleDraft();render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});});
+document.addEventListener('submit',e=>{if(!['quote1','quote2'].includes(e.target.id))return;e.preventDefault();const fields=Object.fromEntries(new FormData(e.target));if(e.target.id==='quote2'&&['Phone','Text'].includes(fields.contact)&&!validSamplePhone(fields.phone)){$('#estimate-contact-error').textContent='Enter a valid US sample phone number, such as (202) 555-0147.';e.target.elements?.namedItem('phone')?.focus();return;}Object.assign(state.quote,fields);if(e.target.id==='quote1')state.step=2;else saveSampleDraft();render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});});
 const themeStorageKey='ncp-color-mode';
 function setTheme(mode,save=false){
   const next=mode==='dark'?'dark':'light';
