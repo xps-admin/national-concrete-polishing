@@ -60,7 +60,7 @@ const SKIN={"industry": "concrete-flooring", "business_name": "National Concrete
 const paths={home:'M3 11l9-8 9 8v9h-6v-6H9v6H3z',gallery:'M3 4h18v16H3z M3 16l5-5 3 3 3-4 7 7 M16 7h.1',systems:'M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5',finish:'M4 4h6v16H4z M10 10l6-6 4 4-8 8 M13 16l7-3 2 6-12 1 M7 16h.1',benefits:'M12 3l8 4v5c0 5-4 8-8 10-4-2-8-5-8-10V7z M8 12l3 3 5-6',info:'M3 9l9-6 9 6H3z M5 10v9 M10 10v9 M14 10v9 M19 10v9 M3 21h18',review:'M12 3l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',quote:'M4 4h16v12H9l-5 4z M7 8h10 M7 12h7',present:'M3 4h18v13H3z M12 17v4 M8 21h8 M8 12l3-3 3 2 3-4',website:'M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3a14 14 0 010 18 M12 3a14 14 0 000 18'};
 const labels={detail:'Project detail',home:'Home',showcase:'Browse National',gallery:'Gallery',systems:'Floor Systems',finish:'Colors & Finishes',benefits:'Benefits',info:'Company Info',review:'Reviews',quote:'Get a Quote',present:'Presentation',website:'Website'};
 const {projects,systems,finishes}=SKIN.catalog;
-const state={page:'home',project:0,filter:'All',finish:null,compare:[],step:1,submitted:false,pres:0,quote:{},fav:[],draftId:null,draftSaved:false};
+const state={page:'home',project:0,filter:'All',finish:null,compare:[],step:1,submitted:false,pres:0,quote:{},fav:[],draftId:null,draftSaved:false,draftError:''};
 const $=s=>document.querySelector(s);
 const scope=(id)=>SKIN.sections.find(x=>x.id===id)||{};
 const header=scope('hero'),present=scope('present');
@@ -131,23 +131,34 @@ function floorOnly(raw){
  if(!/^\d{5}$/.test(zip)||!systems.some(x=>x[0]===system)||!/^\d+$/.test(size)||+size<1||+size>1000000||!timings.includes(timing))return null;
  return {zip,system,size:String(+size),timing};
 }
-function getSampleDraft(){
- try{const d=JSON.parse(localStorage.getItem(SAMPLE_DRAFT_KEY)||'null');const floor=floorOnly(d?.floor);
-  return floor&&/^NCP-SAMPLE-[A-Za-z0-9-]{10,}$/.test(String(d?.id??''))?{id:d.id,floor}:null;
- }catch{return null;}
+function readSampleDraft(){
+ try{const raw=localStorage.getItem(SAMPLE_DRAFT_KEY);if(raw===null)return {status:'missing'};
+  const d=JSON.parse(raw),floor=floorOnly(d?.floor);
+  return floor&&/^NCP-SAMPLE-[A-Za-z0-9-]{10,}$/.test(String(d?.id??''))?{status:'valid',draft:{id:d.id,floor}}:{status:'invalid'};
+ }catch{return {status:'unreadable'};}
 }
 function restoreSampleDraft(){
- const d=getSampleDraft();if(!d)return;state.quote={...d.floor};state.draftId=d.id;state.draftSaved=true;state.submitted=true;state.step=2;
+ const read=readSampleDraft();if(read.status==='missing')return;
+ if(read.status!=='valid'){state.draftError='A saved sample could not be read. Clear it or try again before saving another.';return;}
+ const d=read.draft;state.quote={...d.floor};state.draftId=d.id;state.draftSaved=true;state.submitted=true;state.step=2;state.draftError='';
 }
 function saveSampleDraft(){
- const floor=floorOnly(state.quote);state.submitted=true;state.draftSaved=false;state.draftId=null;
- if(!floor)return;
- // Store only sample floor details: never persist contact values or send anything.
- state.quote={...floor};const old=getSampleDraft();
+ const floor=floorOnly(state.quote);state.submitted=true;state.draftSaved=false;state.draftId=null;state.draftError='';
+ if(!floor){state.draftError='The sample floor details were invalid. Nothing was submitted.';return;}
+ state.quote={...floor};const read=readSampleDraft();
+ if(read.status!=='missing'&&read.status!=='valid'){state.draftError='Existing saved sample could not be read. No replacement was made. Clear or reload before retrying.';return;}
+ const old=read.draft;
  const id=old&&JSON.stringify(old.floor)===JSON.stringify(floor)?old.id:'NCP-SAMPLE-'+(globalThis.crypto?.randomUUID?.()??Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
- try{localStorage.setItem(SAMPLE_DRAFT_KEY,JSON.stringify({id,floor}));const check=getSampleDraft();if(check?.id===id&&JSON.stringify(check.floor)===JSON.stringify(floor)){state.draftSaved=true;state.draftId=id;}}catch{}
+ try{localStorage.setItem(SAMPLE_DRAFT_KEY,JSON.stringify({id,floor}));const check=readSampleDraft();
+  if(check.status==='valid'&&check.draft.id===id&&JSON.stringify(check.draft.floor)===JSON.stringify(floor)){state.draftSaved=true;state.draftId=id;return;}}
+ catch{}
+ state.draftError='Local save could not be verified. Reload to reconcile before trying again. Nothing was submitted to National.';
 }
-function clearSampleDraft(){try{localStorage.removeItem(SAMPLE_DRAFT_KEY)}catch{}state.quote={};state.step=1;state.submitted=false;state.draftId=null;state.draftSaved=false;}
+function clearSampleDraft(){
+ try{localStorage.removeItem(SAMPLE_DRAFT_KEY);if(localStorage.getItem(SAMPLE_DRAFT_KEY)!==null)throw Error('clear not verified');}
+ catch{state.draftError='Could not verify clearing the saved sample. Your draft remains on this screen; reload to reconcile.';return;}
+ state.quote={};state.step=1;state.submitted=false;state.draftId=null;state.draftSaved=false;state.draftError='';
+}
 // Draft commands are deliberately separate from the estimate submit flow.
 function parseDraftCommand(raw){
  const t=String(raw??'').trim().slice(0,240);
@@ -171,7 +182,7 @@ function draftOperatorCommand(raw){
 }
 function drawQuote(){
  const s=state,q=s.quote;
- if(s.submitted)return section('Sample draft','Project summary ready',s.draftSaved?'Saved on this device only. Nothing was sent to National.':'Preview only. Local storage was unavailable; nothing was sent.')+'<div class="banner" role="status">'+safe(s.draftId?'Sample draft '+s.draftId:'Unsaved sample')+' • '+safe(q.zip)+' • '+safe(q.system)+' • '+safe(q.size)+' sq ft • '+safe(q.timing)+'</div><p class="muted">Only floor details are saved, not your contact fields. For a real quote, open the official website and submit its form. Quotes require project and floor assessment.</p><div class="toolbar"><a class="btn contact-link" href="https://nationalconcretepolishing.net/" target="_blank" rel="noopener noreferrer">Request a real quote</a><a class="outline contact-link" href="tel:+18448765474">Call National</a>'+act('resetQuote','Clear sample draft','outline')+'</div>';
+ if(s.submitted)return section('Sample draft','Project summary ready',s.draftError||(s.draftSaved?'Saved on this device only. Nothing was sent to National.':'Preview only. Nothing was sent.'))+'<div class="banner" role="status">'+safe(s.draftId?'Sample draft '+s.draftId:'Unsaved sample')+' • '+safe(q.zip)+' • '+safe(q.system)+' • '+safe(q.size)+' sq ft • '+safe(q.timing)+'</div><p class="muted">Only floor details are saved, not your contact fields. For a real quote, open the official website and submit its form. Quotes require project and floor assessment.</p><div class="toolbar"><a class="btn contact-link" href="https://nationalconcretepolishing.net/" target="_blank" rel="noopener noreferrer">Request a real quote</a><a class="outline contact-link" href="tel:+18448765474">Call National</a>'+act('resetQuote','Clear sample draft','outline')+'</div>';
  const opts=(values,sel)=>'<option value="">Choose an option</option>'+values.map(z=>'<option '+(z===sel?'selected':'')+'>'+safe(z)+'</option>').join('');
  let html=section('Project inquiry','Request an estimate','Prepare sample floor details only. Nothing is submitted here. Use National’s official website or phone for a real quote.')+'<ol class="steps"><li '+(s.step===1?'aria-current="step"':'')+'>1. Your floor</li><li '+(s.step===2?'aria-current="step"':'')+'>2. Contact & review</li></ol>';
  if(s.step===1)html+='<form id="quote1" class="fields"><label>Project ZIP code<input name="zip" inputmode="numeric" pattern="[0-9]{5}" value="'+safe(q.zip)+'" placeholder="33311" required></label><label>Floor system<select name="system" required>'+opts(systems.map(x=>x[0]),q.system??(s.finish===null?'':finishes[s.finish][2]))+'</select></label><label>Approximate size (sq ft)<input type="number" name="size" min="1" max="1000000" value="'+safe(q.size)+'" placeholder="1500" required></label><label>Timing<select name="timing" required>'+opts(['As soon as possible','Within a month','Still planning'],q.timing)+'</select></label><div class="all"><button class="btn" type="submit">Continue →</button></div></form>';
@@ -180,7 +191,7 @@ function drawQuote(){
  html+='<div class="banner">'+safe(q.system)+' • '+safe(q.size)+' sq ft • ZIP '+safe(q.zip)+'</div><form id="quote2" class="fields"><label>Sample name<input name="name" value="'+safe(q.name)+'" placeholder="Sample Customer" required></label><label>Preferred contact method<select name="contact">'+opts(['Email','Phone','Text'],method)+'</select></label><label id="estimate-email-wrap" class="all" '+(usePhone?'hidden':'')+'>Sample email<input name="email" type="email" value="'+safe(q.email)+'" placeholder="sample@example.com" '+(usePhone?'disabled':'required')+'></label><label id="estimate-phone-wrap" class="all" '+(usePhone?'':'hidden')+'>Sample phone number<input name="phone" type="tel" inputmode="tel" value="'+safe(q.phone)+'" placeholder="(202) 555-0147" maxlength="24" '+(usePhone?'required':'disabled')+'></label><p class="operator-message all" id="estimate-contact-error" role="status"></p><div class="all toolbar">'+act('quoteBack','Back')+'<button class="btn" type="submit">Save sample draft →</button></div></form>';
  }
  const operator='<form id="draftOperator" class="operator-form"><label for="draft-command">Fill a draft field<input id="draft-command" name="command" type="text" maxlength="240" placeholder="Set ZIP to 33433" autocomplete="off" aria-describedby="operator-help"></label><button type="submit" class="outline">Fill field</button></form><p class="operator-message" id="operator-help">Type a command, or use your keyboard’s dictation if available. This only fills the sample draft.</p><p class="operator-message" id="operator-readback" role="status"></p>';
- return operator+html;
+ return operator+(s.draftError?'<p class="banner" role="status">'+safe(s.draftError)+'</p>'+act('resetQuote','Clear saved sample','outline'):'')+html;
 }
 function go(p){if(!labels[p])return;const dialog=$('#dialog');if(dialog.open)dialog.close();state.page=p;render();window.scrollTo(0,0);$('#main').focus({preventScroll:true});}
 function dd(html){$('#dialogbody').innerHTML=html+'<div class="toolbar">'+act('close','Close')+'</div>';$('#dialog').showModal();}
